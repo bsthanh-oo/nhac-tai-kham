@@ -38,7 +38,7 @@ function show(v) {
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.v === v);
   window.scrollTo(0, 0);
 }
-for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => { show(b.dataset.v); if (b.dataset.v === "set") loadMembers(); });
+for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => { show(b.dataset.v); if (b.dataset.v === "set") { loadMembers(); pushState().catch(() => {}); } });
 
 /* ---------- auth ---------- */
 $("authSwitch").addEventListener("click", e => {
@@ -254,6 +254,60 @@ async function readAi() {
   $("readAi").hidden = false;
 }
 $("readAi").addEventListener("click", readAi);
+
+
+/* ---------- push notifications ---------- */
+let swReg = null;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
+const b64ToBytes = b => { const p = "=".repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushState() {
+  const on = $("pushOn"), test = $("pushTest"), off = $("pushOff");
+  test.hidden = off.hidden = true; on.hidden = false;
+  if (!pushSupported()) {
+    on.hidden = true;
+    status("pushStatus", isIOS && !standalone()
+      ? "Trên iPhone: bấm nút Chia sẻ của Safari, chọn \"Thêm vào MH chính\", rồi mở webapp từ biểu tượng mới trên màn hình chính và quay lại đây để bật."
+      : "Trình duyệt này không hỗ trợ thông báo. Hãy dùng Chrome (Android) hoặc Safari (iPhone, iOS 16.4 trở lên).", true);
+    return;
+  }
+  if (Notification.permission === "denied") { status("pushStatus", "Thông báo đang bị chặn. Vào cài đặt của trình duyệt hoặc điện thoại, cho phép thông báo cho trang này rồi thử lại.", true); return; }
+  const reg = swReg || await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && Notification.permission === "granted") { on.hidden = true; test.hidden = off.hidden = false; status("pushStatus", "Đã bật thông báo trên máy này."); }
+  else status("pushStatus", "");
+}
+$("pushOn").addEventListener("click", async () => {
+  try {
+    status("pushStatus", "Đang bật…");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { pushState(); return; }
+    const { data: key, error } = await sb.rpc("get_vapid_public_key");
+    if (error || !key) throw new Error("Máy chủ chưa sẵn sàng gửi thông báo");
+    const reg = swReg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    const j = sub.toJSON();
+    await sb.from("push_subscriptions").delete().eq("endpoint", j.endpoint);
+    const { error: e2 } = await sb.from("push_subscriptions").insert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) });
+    if (e2) throw e2;
+    toast("Đã bật thông báo"); pushState();
+  } catch (err) { status("pushStatus", "Không bật được: " + errMsg(err), true); }
+});
+$("pushTest").addEventListener("click", async () => {
+  status("pushStatus", "Đang gửi thử…");
+  const { data, error } = await sb.functions.invoke("daily-push", { body: { action: "test" } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} status("pushStatus", "Gửi thử lỗi: " + m, true); return; }
+  status("pushStatus", data?.ok ? "Đã gửi. Thông báo sẽ hiện trong vài giây." : "Không gửi được, hãy tắt rồi bật lại thông báo.", !data?.ok);
+});
+$("pushOff").addEventListener("click", async () => {
+  const reg = swReg || await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+  toast("Đã tắt thông báo trên máy này"); pushState();
+});
 
 /* ---------- routing ---------- */
 let recovering = false;
