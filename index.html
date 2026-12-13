@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5d6b">
+<title>Nhắc tái khám mắt</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><h1>Nhắc tái khám</h1><span id="clinicName"></span></div>
+<div id="statsBox" hidden>
+<div class="stats">
+<div class="stat hot"><b id="sLate">0</b><span>Quá hẹn</span></div>
+<div class="stat"><b id="sToday">0</b><span>Hẹn hôm nay</span></div>
+<div class="stat"><b id="sWeek">0</b><span>7 ngày tới</span></div>
+</div>
+<nav>
+<button class="on" data-v="remind">Cần nhắc</button>
+<button data-v="add">Thêm từ phiếu</button>
+<button data-v="all">Bệnh nhân</button>
+<button data-v="set">Cài đặt</button>
+</nav>
+</div>
+</div></header>
+
+<main class="wrap">
+<!-- Đăng nhập -->
+<section id="vAuth" hidden>
+<div class="panel">
+<h2 class="big" id="authTitle">Đăng nhập</h2>
+<form id="authForm">
+<label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
+<label for="aPass">Mật khẩu</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+<div class="acts" style="margin-top:16px"><button class="btn pri" type="submit" id="authBtn">Đăng nhập</button></div>
+</form>
+<p class="status" id="authStatus"></p>
+<p class="note"><a href="#" id="authSwitch">Chưa có tài khoản? Đăng ký</a> · <a href="#" id="forgot">Quên mật khẩu</a></p>
+</div>
+</section>
+
+<!-- Đặt mật khẩu mới -->
+<section id="vReset" hidden>
+<div class="panel">
+<h2 class="big">Đặt mật khẩu mới</h2>
+<form id="resetForm"><label for="rPass">Mật khẩu mới</label><input id="rPass" type="password" minlength="6" autocomplete="new-password" required>
+<div class="acts" style="margin-top:16px"><button class="btn pri" type="submit">Lưu mật khẩu</button></div></form>
+<p class="status" id="resetStatus"></p>
+</div>
+</section>
+
+<!-- Chưa có phòng khám -->
+<section id="vClinic" hidden>
+<div class="panel">
+<h2 class="big">Tạo phòng khám mới</h2>
+<p class="note" style="margin-top:0">Nếu anh/chị là người đầu tiên dùng, hãy tạo phòng khám. Sau đó gửi mã mời cho đồng nghiệp.</p>
+<form id="createForm"><label for="cName">Tên phòng khám</label><input id="cName" required placeholder="Ví dụ: Phòng khám mắt BS Thanh">
+<div class="acts" style="margin-top:12px"><button class="btn pri" type="submit">Tạo phòng khám</button></div></form>
+</div>
+<div class="panel">
+<h2 class="big">Tham gia phòng khám có sẵn</h2>
+<form id="joinForm"><label for="jCode">Mã mời (8 ký tự)</label><input id="jCode" required autocapitalize="characters" maxlength="8">
+<div class="acts" style="margin-top:12px"><button class="btn pri" type="submit">Tham gia</button></div></form>
+</div>
+<p class="status" id="clinicStatus"></p>
+<p class="note"><a href="#" class="logout">Đăng xuất</a></p>
+</section>
+
+<section id="vRemind" hidden><div id="remindList"><p class="empty">Đang tải…</p></div></section>
+
+<section id="vAdd" hidden>
+<div class="drop">
+<b>Chụp hoặc chọn ảnh phiếu khám</b>
+<p>Có thể chọn 2 ảnh nếu ngày hẹn nằm ở trang sau.</p>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<button class="btn pri" id="pick" type="button">Chụp / chọn ảnh</button>
+<div class="thumbs" id="thumbs"></div>
+<div class="status" id="aiStatus"></div>
+<button class="btn" id="readAi" type="button" hidden>Đọc lại bằng AI</button>
+</div>
+<form id="form" autocomplete="off">
+<input type="hidden" id="fId">
+<label for="fName">Họ tên</label><input id="fName" required>
+<div class="row">
+<div><label for="fDob">Ngày sinh</label><input id="fDob" type="date"></div>
+<div><label for="fPid">PID</label><input id="fPid" inputmode="numeric"></div>
+</div>
+<label for="fDx">Chẩn đoán</label><input id="fDx">
+<label for="fExam">Ngày khám</label><input id="fExam" type="date">
+<label for="fDue">Ngày hẹn khám lại</label><input id="fDue" type="date" required>
+<div class="chips" id="quick"></div>
+<label for="fPhone">Số điện thoại (phiếu thường che số, cần nhập tay)</label><input id="fPhone" type="tel" inputmode="tel" placeholder="09xxxxxxxx">
+<label for="fNote">Ghi chú</label><textarea id="fNote"></textarea>
+<div class="acts" style="margin-top:16px">
+<button class="btn pri" type="submit" id="save">Lưu bệnh nhân</button>
+<button class="btn" type="button" id="clear">Làm mới</button>
+</div>
+</form>
+</section>
+
+<section id="vAll" hidden>
+<label for="q">Tìm theo tên, PID hoặc số điện thoại</label>
+<input id="q" type="search" placeholder="Nhập để tìm…">
+<div class="acts" style="margin-top:10px"><button class="btn" id="exportCsv" type="button">Tải danh sách (CSV)</button></div>
+<div id="allList" style="margin-top:12px"></div>
+</section>
+
+<section id="vSet" hidden>
+<h2>Mời đồng nghiệp</h2>
+<div class="panel" style="margin-top:0">
+<p style="margin:0 0 8px">Gửi đường link trang này và mã mời dưới đây. Người được mời đăng ký tài khoản rồi nhập mã để vào cùng phòng khám.</p>
+<div class="code" id="inviteCode">—</div>
+<div class="acts" style="margin-top:10px"><button class="btn" id="copyInvite" type="button">Chép lời mời</button></div>
+</div>
+<h2>Thành viên</h2>
+<div id="members" class="panel" style="margin-top:0"></div>
+<h2>Tin nhắn Zalo mẫu</h2>
+<textarea id="tpl"></textarea>
+<p class="note">Dùng {ten} cho họ tên, {ngay} cho ngày hẹn, {chandoan} cho chẩn đoán.</p>
+<div class="acts"><button class="btn pri" id="saveTpl" type="button">Lưu mẫu tin</button></div>
+<h2>Tài khoản</h2>
+<p class="note" style="margin-top:0" id="meEmail"></p>
+<div class="acts"><button class="btn logout" type="button">Đăng xuất</button></div>
+</section>
+</main>
+
+<dialog id="dlg"><p id="dlgText"></p><div class="acts"><button class="btn pri" id="dlgYes" type="button">Đồng ý</button><button class="btn" id="dlgNo" type="button">Hủy</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/supabase-2.119.2.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
